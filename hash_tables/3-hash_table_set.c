@@ -14,6 +14,7 @@ int hash_table_set(hash_table_t *ht, const char *key, const char *value)
 
 	unsigned long int index;
 	hash_node_t *new_node;
+	hash_node_t *current;
 
 	if (ht == NULL || key == NULL || key[0] == '\0' || value == NULL)
         return (0);
@@ -29,6 +30,27 @@ int hash_table_set(hash_table_t *ht, const char *key, const char *value)
         free(new_node);
         return (0);
 	}	
+	current = ht->array[index];
+
+	while (current != NULL)
+	{
+        if (strcmp(current->key, key) == 0)
+        {
+                char *new_value;
+
+                new_value = malloc(strlen(value) + 1);
+                if (new_value == NULL)
+                        return (0);
+
+                strcpy(new_value, value);
+                free(current->value);
+                current->value = new_value;
+
+                return (1);
+        }
+
+        current = current->next;
+	}
 	strcpy(new_node->value, value);
 	new_node->next = ht->array[index];
 	ht->array[index] = new_node;
