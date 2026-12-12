@@ -10,6 +10,7 @@ ssize_t read_textfile(const char *filename, size_t letters)
 {
 	int fd;
 	ssize_t r, w;
+	size_t total = 0;
 	char buffer[1024];
 
 	if (filename == NULL)
@@ -19,18 +20,22 @@ ssize_t read_textfile(const char *filename, size_t letters)
 	if (fd == -1)
 		return (0);
 
-	r = read(fd, buffer, letters > 1024 ? 1024 : letters);
-	if (r <= 0)
+	while (total < letters)
 	{
-		close(fd);
-		return (0);
+		r = read(fd, buffer, letters - total > 1024 ?
+				1024 : letters - total);
+		if (r <= 0)
+			break;
+
+		w = write(STDOUT_FILENO, buffer, r);
+		if (w != r)
+		{
+			close(fd);
+			return (0);
+		}
+		total += w;
 	}
 
-	w = write(STDOUT_FILENO, buffer, r);
 	close(fd);
-
-	if (w != r)
-		return (0);
-
-	return (w);
+	return (total);
 }
