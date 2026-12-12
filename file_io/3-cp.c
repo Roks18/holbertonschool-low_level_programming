@@ -26,7 +26,51 @@ int write_buffer(int fd, char *buffer, ssize_t size)
 }
 
 /**
- * main - copies the content of one file into another
+ * copy_file - copies the content between two files
+ * @fd_from: source file descriptor
+ * @fd_to: destination file descriptor
+ * @from: source file name
+ * @to: destination file name
+ */
+void copy_file(int fd_from, int fd_to, char *from, char *to)
+{
+	char buffer[1024];
+	ssize_t r;
+
+	while ((r = read(fd_from, buffer, 1024)) > 0)
+	{
+		if (write_buffer(fd_to, buffer, r) == -1)
+		{
+			dprintf(STDERR_FILENO, "Error: Can't write to %s\n", to);
+			close(fd_from);
+			close(fd_to);
+			exit(99);
+		}
+	}
+
+	if (r == -1)
+	{
+		dprintf(STDERR_FILENO, "Error: Can't read from file %s\n", from);
+		close(fd_from);
+		close(fd_to);
+		exit(98);
+	}
+
+	if (close(fd_from) == -1)
+	{
+		dprintf(STDERR_FILENO, "Error: Can't close fd %d\n", fd_from);
+		exit(100);
+	}
+
+	if (close(fd_to) == -1)
+	{
+		dprintf(STDERR_FILENO, "Error: Can't close fd %d\n", fd_to);
+		exit(100);
+	}
+}
+
+/**
+ * main - copies a file into another file
  * @argc: number of arguments
  * @argv: arguments
  * Return: 0 on success
@@ -34,8 +78,6 @@ int write_buffer(int fd, char *buffer, ssize_t size)
 int main(int argc, char **argv)
 {
 	int fd_from, fd_to;
-	ssize_t r;
-	char buffer[1024];
 
 	if (argc != 3)
 	{
@@ -58,36 +100,7 @@ int main(int argc, char **argv)
 		exit(99);
 	}
 
-	while ((r = read(fd_from, buffer, 1024)) > 0)
-	{
-		if (write_buffer(fd_to, buffer, r) == -1)
-		{
-			dprintf(STDERR_FILENO, "Error: Can't write to %s\n", argv[2]);
-			close(fd_from);
-			close(fd_to);
-			exit(99);
-		}
-	}
-
-	if (r == -1)
-	{
-		dprintf(STDERR_FILENO, "Error: Can't read from file %s\n", argv[1]);
-		close(fd_from);
-		close(fd_to);
-		exit(98);
-	}
-
-	if (close(fd_from) == -1)
-	{
-		dprintf(STDERR_FILENO, "Error: Can't close fd %d\n", fd_from);
-		exit(100);
-	}
-
-	if (close(fd_to) == -1)
-	{
-		dprintf(STDERR_FILENO, "Error: Can't close fd %d\n", fd_to);
-		exit(100);
-	}
+	copy_file(fd_from, fd_to, argv[1], argv[2]);
 
 	return (0);
 }
